@@ -17,7 +17,7 @@
 Ключ загрузки (upload key) уже создан — вы получили файлы `alasr-upload.jks`, `ANDROID_KEYSTORE_BASE64.txt` и `SECRETS_README.txt`.
 **Сохраните их в надёжном месте и не загружайте в репозиторий.**
 
-1. Откройте https://github.com/lumris/AlAsr/settings/secrets/actions → **New repository secret**.
+1. Откройте https://github.com/svugars/AlAsr/settings/secrets/actions → **New repository secret**.
 2. Добавьте 4 секрета (значения — в `SECRETS_README.txt`):
    - `ANDROID_KEYSTORE_BASE64`
    - `ANDROID_KEYSTORE_PASSWORD`
@@ -44,7 +44,7 @@
 ### Политика конфиденциальности без сервера
 
 Google требует ссылку на неё. Если сервер ещё не запущен, можно опубликовать текст где угодно бесплатно, например:
-- на GitHub Pages: файл [`privacy.html`](privacy.html) в этой папке. Включите **Settings → Pages → Branch: main, folder: /docs**, и ссылка будет `https://lumris.github.io/AlAsr/privacy.html` (для приватного репозитория GitHub Pages требует платный план — тогда используйте Google Sites или свой сервер).
+- на GitHub Pages: файл [`privacy.html`](privacy.html) в этой папке. Включите **Settings → Pages → Branch: main, folder: /docs**, и ссылка будет `https://svugars.github.io/AlAsr/privacy.html` (для приватного репозитория GitHub Pages требует платный план — тогда используйте Google Sites или свой сервер).
 
 ## Шаг 4. Закрытый тест
 
