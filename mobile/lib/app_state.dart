@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'services/api.dart';
 import 'services/audio.dart';
+import 'services/location.dart';
 import 'services/notifications.dart';
 import 'services/prayer.dart';
 import 'services/quran.dart';
@@ -42,6 +43,35 @@ class AppServices {
   void _onConfig() {
     // Editions may have been changed from the admin panel.
     if (quran.state == QuranState.ready) quran.load(api.config);
+  }
+
+  /// True while a location request is running (drives the refresh spinner).
+  final locating = ValueNotifier<bool>(false);
+  LocateError? lastLocateError;
+
+  /// Detects the location automatically (page 002). Returns the error, if any.
+  Future<LocateError?> refreshLocation() async {
+    if (locating.value) return null;
+    locating.value = true;
+    try {
+      final r = await LocationService.current();
+      lastLocateError = r.error;
+      if (r.location != null) {
+        settings.location = r.location;
+        await notifications.requestPermission();
+        await rescheduleReminders();
+      }
+      return r.error;
+    } finally {
+      locating.value = false;
+    }
+  }
+
+  /// Refreshes the location when there is none yet or it is older than [LocationService.maxAge].
+  Future<void> autoRefreshLocation() async {
+    final loc = settings.location;
+    final stale = loc?.updatedAt == null || DateTime.now().difference(loc!.updatedAt!) > LocationService.maxAge;
+    if (loc == null || stale) await refreshLocation();
   }
 
   Future<void> rescheduleReminders() async {

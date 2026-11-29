@@ -52,6 +52,7 @@ dependencies:
   device_info_plus: ^13.3.0
   intl: ^0.20.3
   scrollable_positioned_list: ^0.3.8
+  country_flags: ^4.1.2
 
 dev_dependencies:
   flutter_test:

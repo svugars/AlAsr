@@ -31,7 +31,7 @@ export default function App() {
     <div className="layout">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">☪</span> AlAsr
+          <span className="brand-mark">Al</span>Asr
         </div>
         <nav>
           {NAV.map(([to, label]) => (

@@ -1,15 +1,16 @@
 import 'dart:async';
 
+import 'package:country_flags/country_flags.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../services/api.dart';
-import '../services/location.dart';
 import '../services/prayer.dart';
 import '../services/settings.dart';
 import '../theme.dart';
+import 'location_screen.dart';
 
 class PrayerScreen extends StatefulWidget {
   const PrayerScreen({super.key});
@@ -27,9 +28,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
     super.initState();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => _now = DateTime.now()));
     context.read<Api>().track('prayer_times_view');
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (context.read<Settings>().location == null) _detect();
-    });
+    // Location is automatic: detect on first start, refresh when stale.
+    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<AppServices>().autoRefreshLocation());
   }
 
   @override
@@ -38,62 +38,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
     super.dispose();
   }
 
-  Future<void> _detect() async {
-    final s = context.read<Settings>();
-    final services = context.read<AppServices>();
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final r = await LocationService.current();
-      if (r.location != null) {
-        s.location = r.location;
-        await _afterLocationChange(services);
-      } else {
-        messenger.showSnackBar(SnackBar(content: Text(s.t('location_denied'))));
-        if (mounted) await _chooseCity();
-      }
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(s.t('location_denied'))));
-    }
-  }
-
-  Future<void> _afterLocationChange(AppServices services) async {
-    final ok = await services.notifications.requestPermission();
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(services.settings.t('notifications_denied'))));
-    }
-    await services.rescheduleReminders();
-  }
-
-  Future<void> _chooseCity() async {
-    final s = context.read<Settings>();
-    final services = context.read<AppServices>();
-    final picked = await showModalBottomSheet<Object>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        builder: (ctx, controller) => ListView(
-          controller: controller,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.my_location),
-              title: Text(s.t('detect_location')),
-              onTap: () => Navigator.pop(ctx, 'gps'),
-            ),
-            const Divider(),
-            for (final c in presetCities) ListTile(title: Text(c.name), onTap: () => Navigator.pop(ctx, c)),
-          ],
-        ),
-      ),
-    );
-    if (picked == 'gps') return _detect();
-    if (picked is SavedLocation) {
-      s.location = picked;
-      await _afterLocationChange(services);
-    }
-  }
+  void _openLocation() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LocationScreen()));
 
   void _toggleReminder(String key) {
     final services = context.read<AppServices>();
@@ -115,7 +60,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('AlAsr'),
-        actions: [IconButton(onPressed: _chooseCity, icon: const Icon(Icons.location_on_outlined))],
+        actions: [IconButton(onPressed: _openLocation, icon: const Icon(Icons.location_on_outlined))],
       ),
       body: loc == null
           ? Center(
@@ -126,12 +71,16 @@ class _PrayerScreenState extends State<PrayerScreen> {
                   children: [
                     Text(s.t('location_unknown'), style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: _detect,
-                      icon: const Icon(Icons.my_location),
-                      label: Text(s.t('detect_location')),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: services.locating,
+                      builder: (context, locating, _) => locating
+                          ? const CircularProgressIndicator()
+                          : FilledButton.icon(
+                              onPressed: () => refreshWithFeedback(context),
+                              icon: const Icon(Icons.my_location),
+                              label: Text(s.t('detect_location')),
+                            ),
                     ),
-                    TextButton(onPressed: _chooseCity, child: Text(s.t('choose_city'))),
                   ],
                 ),
               ),
@@ -157,10 +106,32 @@ class _PrayerScreenState extends State<PrayerScreen> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.location_on, color: Colors.white70, size: 18),
-                                const SizedBox(width: 4),
                                 Expanded(
-                                  child: Text(loc.name, style: const TextStyle(color: Colors.white70)),
+                                  child: InkWell(
+                                    onTap: _openLocation,
+                                    child: Row(
+                                      children: [
+                                        if (loc.countryCode?.length == 2)
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(3),
+                                            child: CountryFlag.fromCountryCode(
+                                              loc.countryCode!,
+                                              theme: const ImageTheme(width: 24, height: 16),
+                                            ),
+                                          )
+                                        else
+                                          const Icon(Icons.location_on, color: Colors.white70, size: 18),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            loc.name,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(color: Colors.white70),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                                 Text(
                                   DateFormat.yMMMMd(locale).format(_now),

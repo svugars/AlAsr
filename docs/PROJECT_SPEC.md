@@ -32,6 +32,12 @@ Features:
 - Reminder
 - Azan Offset
 
+Implementation notes (Flutter, `mobile/lib/screens/azan_screen.dart`):
+- Built-in sounds: system sound, vibrate only, silent. Recorded azans are
+  added as files, see `mobile/lib/services/azan_sounds.dart`.
+- Custom MP3: not implemented yet (needs native code for notification
+  sounds on Android and conversion to .caf on iOS).
+
 ---
 
 ## Page 002 — Location
@@ -46,32 +52,46 @@ Features:
 - SVG country flag
 - No manual city selection
 
+Implementation notes: `mobile/lib/screens/location_screen.dart`. The location
+is refreshed automatically on start when older than 6 hours.
+
 ---
 
 ## Page 003 — Prayer Calculation
 
-Status: 🔄 Planned
+Status: Implemented (Settings → Advanced)
+
+- 12 calculation methods (Diyanet by default, changeable from the admin panel)
+- Madhab for Asr: Hanafi / Shafi
+- High-latitude rule applied automatically
 
 ---
 
 ## Page 004 — Qibla
 
-Status: 🔄 Planned
+Status: Implemented
+
+- Compass with Kaaba needle, alignment hint, degrees from north
+- Static dial when the device has no compass sensor
 
 ---
 
 ## Page 005 — Language
 
-Status: 🔄 Planned
+Status: Implemented
+
+- Interface: Azerbaijani, Russian (follows the phone language on first start)
 
 ---
 
 ## Page 006 — Theme
 
-Status: 🔄 Planned
+Status: Implemented
+
+- System / Light / Dark; light gray with green accent
 
 ---
 
 ## Page 007 — About
 
-Status: 🔄 Planned
+Status: Implemented (bottom of Settings)

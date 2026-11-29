@@ -9,11 +9,30 @@ class SavedLocation {
   final double lat;
   final double lng;
   final String name;
-  const SavedLocation(this.lat, this.lng, this.name);
+  final String? country;
+  final String? countryCode; // ISO 3166-1 alpha-2, for the flag
+  final DateTime? updatedAt;
+  const SavedLocation(this.lat, this.lng, this.name, {this.country, this.countryCode, this.updatedAt});
 
-  Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng, 'name': name};
-  factory SavedLocation.fromJson(Map<String, dynamic> j) =>
-      SavedLocation((j['lat'] as num).toDouble(), (j['lng'] as num).toDouble(), j['name'] as String? ?? '');
+  String get coordinates => '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
+
+  Map<String, dynamic> toJson() => {
+    'lat': lat,
+    'lng': lng,
+    'name': name,
+    'country': country,
+    'countryCode': countryCode,
+    'updatedAt': updatedAt?.millisecondsSinceEpoch,
+  };
+
+  factory SavedLocation.fromJson(Map<String, dynamic> j) => SavedLocation(
+    (j['lat'] as num).toDouble(),
+    (j['lng'] as num).toDouble(),
+    j['name'] as String? ?? '',
+    country: j['country'] as String?,
+    countryCode: j['countryCode'] as String?,
+    updatedAt: j['updatedAt'] is int ? DateTime.fromMillisecondsSinceEpoch(j['updatedAt'] as int) : null,
+  );
 }
 
 class Bookmark {
@@ -89,16 +108,35 @@ class Settings extends ChangeNotifier {
   set location(SavedLocation? v) =>
       _set(() => v == null ? _p.remove('location') : _p.setString('location', jsonEncode(v.toJson())));
 
+  // ---- Azan (page 001) ----
+  /// Master switch for azan notifications.
   bool get remindersEnabled => _p.getBool('reminders') ?? true;
   set remindersEnabled(bool v) => _set(() => _p.setBool('reminders', v));
 
-  /// Per-prayer reminder switch (fajr, dhuhr, asr, maghrib, isha).
+  /// Per-prayer azan switch (fajr, dhuhr, asr, maghrib, isha).
   bool reminderFor(String prayer) => _p.getBool('reminder_$prayer') ?? true;
   void setReminderFor(String prayer, bool v) => _set(() => _p.setBool('reminder_$prayer', v));
 
-  /// Minutes before the prayer time (0 = exactly at the time).
-  int get reminderOffset => _p.getInt('reminder_offset') ?? 0;
-  set reminderOffset(int v) => _set(() => _p.setInt('reminder_offset', v));
+  /// 'single': one sound for every prayer, 'individual': a sound per prayer.
+  String get azanMode => _p.getString('azan_mode') ?? 'single';
+  set azanMode(String v) => _set(() => _p.setString('azan_mode', v));
+
+  String get azanSound => _p.getString('azan_sound') ?? 'system';
+  set azanSound(String v) => _set(() => _p.setString('azan_sound', v));
+
+  String azanSoundFor(String prayer) => _p.getString('azan_sound_$prayer') ?? azanSound;
+  void setAzanSoundFor(String prayer, String v) => _set(() => _p.setString('azan_sound_$prayer', v));
+
+  /// The sound actually used for [prayer] in the current mode.
+  String effectiveSound(String prayer) => azanMode == 'individual' ? azanSoundFor(prayer) : azanSound;
+
+  /// Shift of the azan alert relative to the calculated time, in minutes (-30..30).
+  int azanOffset(String prayer) => _p.getInt('azan_offset_$prayer') ?? 0;
+  void setAzanOffset(String prayer, int v) => _set(() => _p.setInt('azan_offset_$prayer', v.clamp(-30, 30)));
+
+  /// Extra reminder this many minutes before each prayer (0 = off).
+  int get preReminder => _p.getInt('pre_reminder') ?? 0;
+  set preReminder(int v) => _set(() => _p.setInt('pre_reminder', v));
 
   // ---- Reading ----
   List<Bookmark> get bookmarks =>

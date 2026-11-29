@@ -25,7 +25,7 @@ export default function Login({ onLogin }) {
   return (
     <div className="login-wrap">
       <form className="card login" onSubmit={submit}>
-        <h1><span className="brand-mark">☪</span> AlAsr</h1>
+        <h1><span className="brand-mark">Al</span>Asr</h1>
         <p className="muted">Админ-панель</p>
         <label>Логин<input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" /></label>
         <label>Пароль<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus /></label>

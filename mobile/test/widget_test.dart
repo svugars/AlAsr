@@ -2,7 +2,9 @@ import 'package:alasr/l10n.dart';
 import 'package:alasr/services/prayer.dart';
 import 'package:alasr/services/quran.dart';
 import 'package:alasr/services/settings.dart';
+import 'package:alasr/services/azan_sounds.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const baku = SavedLocation(40.4093, 49.8671, 'Bakı');
@@ -56,5 +58,35 @@ void main() {
       expect(const L10n('az').t(key), isNot(key));
       expect(const L10n('ru').t(key), isNot(key));
     }
+  });
+
+  test('azan sound follows single / individual mode', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = await Settings.load();
+    expect(s.effectiveSound('asr'), 'system');
+    s.azanSound = 'vibrate';
+    s.setAzanSoundFor('asr', 'silent');
+    expect(s.effectiveSound('asr'), 'vibrate', reason: 'single mode uses the common sound');
+    s.azanMode = 'individual';
+    expect(s.effectiveSound('asr'), 'silent');
+    expect(s.effectiveSound('fajr'), 'vibrate', reason: 'falls back to the common sound');
+    s.setAzanOffset('isha', 99);
+    expect(s.azanOffset('isha'), 30, reason: 'offset is clamped');
+    expect(azanSoundById('unknown').id, 'system');
+  });
+
+  test('saved location keeps country and update time', () {
+    final loc = SavedLocation(
+      40.4,
+      49.8,
+      'Bakı',
+      country: 'Azərbaycan',
+      countryCode: 'AZ',
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    final back = SavedLocation.fromJson(loc.toJson());
+    expect(back.countryCode, 'AZ');
+    expect(back.updatedAt, DateTime(2026, 1, 1));
+    expect(back.coordinates, '40.40000, 49.80000');
   });
 }
