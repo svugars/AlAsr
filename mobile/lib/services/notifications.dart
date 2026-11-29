@@ -55,6 +55,20 @@ class PrayerNotifications {
     return false;
   }
 
+  /// Android 12+: whether azans can fire at the exact minute (otherwise Android may delay them).
+  Future<bool> canScheduleExact() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    await init();
+    final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return await a?.canScheduleExactNotifications() ?? true;
+  }
+
+  /// Opens the system screen where the user allows exact alarms.
+  Future<void> requestExact() async {
+    final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await a?.requestExactAlarmsPermission();
+  }
+
   /// Android notification channels are fixed per sound, so each sound gets its own
   /// channel. The custom file gets a new channel each time it is replaced.
   static NotificationDetails azanDetails(AzanSound sound, {Settings? settings, String? customUri}) {

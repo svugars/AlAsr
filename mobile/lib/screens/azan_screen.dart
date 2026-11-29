@@ -40,6 +40,7 @@ class AzanScreen extends StatelessWidget {
             },
           ),
           if (s.remindersEnabled) ...[
+            const _ExactAlarmTile(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: SegmentedButton<String>(
@@ -310,4 +311,59 @@ Future<T?> showOptionsSheet<T>(BuildContext context, String title, Map<T, String
       ),
     ),
   );
+}
+
+/// Shown on Android when exact alarms are not allowed, so azans could be late.
+class _ExactAlarmTile extends StatefulWidget {
+  const _ExactAlarmTile();
+
+  @override
+  State<_ExactAlarmTile> createState() => _ExactAlarmTileState();
+}
+
+class _ExactAlarmTileState extends State<_ExactAlarmTile> with WidgetsBindingObserver {
+  bool _allowed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    final services = context.read<AppServices>();
+    final ok = await services.notifications.canScheduleExact();
+    if (!mounted) return;
+    if (ok && !_allowed) services.rescheduleReminders(); // now with exact timing
+    setState(() => _allowed = ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_allowed) return const SizedBox.shrink();
+    final s = context.watch<Settings>();
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      color: scheme.errorContainer,
+      child: ListTile(
+        leading: Icon(Icons.alarm_off, color: scheme.onErrorContainer),
+        title: Text(s.t('exact_alarm_title'), style: TextStyle(color: scheme.onErrorContainer)),
+        subtitle: Text(s.t('exact_alarm_hint'), style: TextStyle(color: scheme.onErrorContainer)),
+        onTap: () => context.read<AppServices>().notifications.requestExact(),
+      ),
+    );
+  }
 }

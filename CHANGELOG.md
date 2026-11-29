@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-29 (3)
+
+- Closed testing prep: signed release AAB/APK in CI (GitHub secrets), versionCode = CI run number.
+- Play Store listing texts (az/ru), data safety and rating answers, icon, feature graphic, screenshots.
+- Step-by-step closed testing guide (docs/CLOSED_TESTING.md), static privacy page (docs/privacy.html).
+- Android: prompt for exact alarms on Android 12+ so azans are on time; unused foreground-service permissions removed.
+
 ## 2026-11-29 (2)
 
 - Three recorded azans (Krasivyy, Prekrasnyy, short) with in-app preview; default azan sound.

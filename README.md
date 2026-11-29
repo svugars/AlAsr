@@ -221,6 +221,8 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://api.ваш-дом
 
 ## Публикация в Google Play
 
+Подробная пошаговая инструкция для закрытого тестирования: [`docs/CLOSED_TESTING.md`](docs/CLOSED_TESTING.md). Тексты, скриншоты и ответы для Play Console: [`docs/play-store/`](docs/play-store/listing.md).
+
 1. Зарегистрируйте аккаунт разработчика на [play.google.com/console](https://play.google.com/console). Регистрация стоит **25 $ один раз**, потом понадобится подтвердить личность.
 2. Создайте ключ подписи (см. «Подпись Android») и соберите `flutter build appbundle --release`.
 3. В Play Console создайте приложение и заполните:

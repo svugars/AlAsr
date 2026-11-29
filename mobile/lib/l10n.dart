@@ -9,6 +9,8 @@ class L10n {
 
   static const Map<String, Map<String, String>> _strings = {
     'az': {
+      'exact_alarm_title': 'Dəqiq vaxt icazəsi lazımdır',
+      'exact_alarm_hint': 'Azan gecikməsin deyə toxunun və "Siqnallar və xatırlatmalar" icazəsini verin.',
       'qibla_info': 'Əlavə məlumat',
       'declination': 'Maqnit meyli',
       'distance_to_kaaba': 'Kəbəyə qədər məsafə',
@@ -110,6 +112,8 @@ class L10n {
       'copy': 'Kopyala',
     },
     'ru': {
+      'exact_alarm_title': 'Нужно разрешение на точное время',
+      'exact_alarm_hint': 'Чтобы азан не опаздывал, нажмите и разрешите «Будильники и напоминания».',
       'qibla_info': 'Подробнее',
       'declination': 'Магнитное склонение',
       'distance_to_kaaba': 'Расстояние до Каабы',
