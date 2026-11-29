@@ -1,15 +1,14 @@
+# Node
+node_modules/
+dist/
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+.env
+
+# IDE / OS
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+.idea/
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
 local.properties
