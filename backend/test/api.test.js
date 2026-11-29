@@ -130,3 +130,9 @@ test('announcements and remote config', async () => {
   r = await call('POST', '/api/admin/password', { currentPassword: 'bad', newPassword: '12345678' }, token);
   assert.equal(r.status, 400);
 });
+
+test('privacy policy page', async () => {
+  const r = await fetch(`${base}/privacy`);
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /Privacy Policy/);
+});

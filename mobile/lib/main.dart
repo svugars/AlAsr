@@ -8,6 +8,7 @@ import 'services/api.dart';
 import 'services/audio.dart';
 import 'services/quran.dart';
 import 'services/settings.dart';
+import 'services/sound_service.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -15,6 +16,8 @@ Future<void> main() async {
   await initializeDateFormatting();
   final services = await AppServices.create();
   runApp(AlAsrApp(services: services));
+  // iOS: bundled azan sounds must be in Library/Sounds before scheduling.
+  await SoundService.installIosSounds();
   // Keep reminders for the coming days scheduled.
   services.rescheduleReminders();
 }

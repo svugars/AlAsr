@@ -53,6 +53,8 @@ dependencies:
   intl: ^0.20.3
   scrollable_positioned_list: ^0.3.8
   country_flags: ^4.1.2
+  geomag: ^0.3.0
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +74,8 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   uses-material-design: true
+  assets:
+    - assets/azan/
   fonts:
     # Amiri Quran (SIL Open Font License 1.1, see assets/fonts/AmiriQuran-OFL.txt)
     - family: AmiriQuran

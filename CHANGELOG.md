@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29 (2)
+
+- Three recorded azans (Krasivyy, Prekrasnyy, short) with in-app preview; default azan sound.
+- Custom MP3/WAV azan picked by the user (Android: full length via FileProvider; iOS: first 30 s converted to .caf).
+- Qibla: info button with magnetic declination (WMM-2025), distance to the Kaaba, bearing.
+- Qibla fix: Android compass reports magnetic north, now corrected by the declination.
+- Server: privacy policy page at /privacy.
+
 ## 2026-11-29
 
 - New cross-platform app (Flutter, Android + iOS) in `mobile/`.

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../services/api.dart';
-import '../services/azan_sounds.dart';
 import '../services/prayer.dart';
 import '../services/settings.dart';
 import 'azan_screen.dart';
@@ -45,7 +44,7 @@ class SettingsScreen extends StatelessWidget {
                   ? s.t('off')
                   : s.azanMode == 'individual'
                   ? s.t('mode_individual')
-                  : azanSoundById(s.azanSound).label(s.t),
+                  : soundLabel(s, s.azanSound),
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => open(const AzanScreen()),

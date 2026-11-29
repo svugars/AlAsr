@@ -1,8 +1,12 @@
 import 'package:alasr/l10n.dart';
 import 'package:alasr/services/prayer.dart';
+import 'package:alasr/services/qibla_info.dart';
 import 'package:alasr/services/quran.dart';
 import 'package:alasr/services/settings.dart';
 import 'package:alasr/services/azan_sounds.dart';
+
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,7 +67,7 @@ void main() {
   test('azan sound follows single / individual mode', () async {
     SharedPreferences.setMockInitialValues({});
     final s = await Settings.load();
-    expect(s.effectiveSound('asr'), 'system');
+    expect(s.effectiveSound('asr'), defaultAzanSound);
     s.azanSound = 'vibrate';
     s.setAzanSoundFor('asr', 'silent');
     expect(s.effectiveSound('asr'), 'vibrate', reason: 'single mode uses the common sound');
@@ -72,7 +76,7 @@ void main() {
     expect(s.effectiveSound('fajr'), 'vibrate', reason: 'falls back to the common sound');
     s.setAzanOffset('isha', 99);
     expect(s.azanOffset('isha'), 30, reason: 'offset is clamped');
-    expect(azanSoundById('unknown').id, 'system');
+    expect(azanSoundById('unknown').id, defaultAzanSound);
   });
 
   test('saved location keeps country and update time', () {
@@ -88,5 +92,27 @@ void main() {
     expect(back.countryCode, 'AZ');
     expect(back.updatedAt, DateTime(2026, 1, 1));
     expect(back.coordinates, '40.40000, 49.80000');
+  });
+
+  test('magnetic declination matches WMM-2025 reference values', () {
+    final at = DateTime(2026, 11, 29);
+    expect(magneticDeclination(40.4093, 49.8671, at: at), closeTo(6.523, 0.05)); // Baku
+    expect(magneticDeclination(55.7558, 37.6173, at: at), closeTo(12.156, 0.05)); // Moscow
+  });
+
+  test('distance to the Kaaba', () {
+    expect(distanceToKaabaKm(kaabaLat, kaabaLng), closeTo(0, 0.001));
+    expect(distanceToKaabaKm(40.4093, 49.8671), closeTo(2300, 60)); // Baku ~2.3k km
+  });
+
+  test('every bundled azan has its files and labels', () {
+    for (final a in bundledAzans) {
+      expect(File('android/app/src/main/res/raw/${a.androidRaw}.mp3').existsSync(), isTrue, reason: a.id);
+      expect(File('assets/azan/${a.iosFile}').existsSync(), isTrue, reason: a.id);
+      expect(File(a.previewAsset!).existsSync(), isTrue, reason: a.id);
+      for (final lang in L10n.supported) {
+        expect(L10n(lang).t('sound_${a.id}'), isNot('sound_${a.id}'));
+      }
+    }
   });
 }

@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'azan_sounds.dart';
 import 'prayer.dart';
 import 'settings.dart';
+import 'sound_service.dart';
 
 /// Schedules local azan notifications (and optional pre-reminders) for the
 /// coming days. They are re-scheduled every time the app starts or a setting
@@ -54,25 +55,47 @@ class PrayerNotifications {
     return false;
   }
 
-  /// Android notification channels are fixed per sound, so each sound gets its own channel.
-  static NotificationDetails azanDetails(AzanSound sound) {
+  /// Android notification channels are fixed per sound, so each sound gets its own
+  /// channel. The custom file gets a new channel each time it is replaced.
+  static NotificationDetails azanDetails(AzanSound sound, {Settings? settings, String? customUri}) {
     final isSilent = sound == AzanSound.silent;
     final isVibrate = sound == AzanSound.vibrate;
+    final isCustom = sound == AzanSound.custom;
+    AndroidNotificationSound? androidSound;
+    String? iosSound = sound.iosFile;
+    var channelId = 'azan_${sound.id}';
+    if (sound.isBundled) androidSound = RawResourceAndroidNotificationSound(sound.androidRaw);
+    if (isCustom) {
+      channelId = 'azan_custom_${settings?.customSoundVersion ?? 0}';
+      if (customUri != null) androidSound = UriAndroidNotificationSound(customUri);
+      iosSound = settings?.customIosFile;
+    }
     return NotificationDetails(
       android: AndroidNotificationDetails(
-        'azan_${sound.id}',
-        'Azan: ${sound.name ?? sound.id}',
+        channelId,
+        isCustom ? 'Azan: ${settings?.customSoundName ?? 'custom'}' : 'Azan: ${sound.id}',
         channelDescription: 'Prayer time azan',
         importance: isSilent ? Importance.defaultImportance : Importance.high,
         priority: Priority.high,
         category: AndroidNotificationCategory.alarm,
         playSound: !isSilent && !isVibrate,
-        sound: sound.isBundled ? RawResourceAndroidNotificationSound(sound.androidRaw) : null,
+        sound: androidSound,
         enableVibration: !isSilent,
         vibrationPattern: isVibrate ? Int64List.fromList([0, 600, 300, 600, 300, 600]) : null,
       ),
-      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: !isSilent && !isVibrate, sound: sound.iosFile),
+      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: !isSilent && !isVibrate, sound: iosSound),
     );
+  }
+
+  /// Removes channels of custom files that were replaced (Android).
+  Future<void> _cleanupCustomChannels(Settings s) async {
+    if (!Platform.isAndroid) return;
+    final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    for (var v = 0; v < s.customSoundVersion; v++) {
+      try {
+        await a?.deleteNotificationChannel(channelId: 'azan_custom_$v');
+      } catch (_) {}
+    }
   }
 
   static const _reminderDetails = NotificationDetails(
@@ -97,6 +120,15 @@ class PrayerNotifications {
     if (Platform.isAndroid) {
       final a = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       if (await a?.canScheduleExactNotifications() ?? false) mode = AndroidScheduleMode.exactAllowWhileIdle;
+    }
+
+    await _cleanupCustomChannels(s);
+    // Re-grant the system UI access to the custom file (grants do not survive reboots).
+    String? customUri;
+    if (Platform.isAndroid &&
+        s.customSoundPath != null &&
+        reminderPrayers.any((p) => s.effectiveSound(p) == 'custom')) {
+      customUri = await SoundService.androidUri(s.customSoundPath!);
     }
 
     final pre = s.preReminder;
@@ -131,7 +163,7 @@ class PrayerNotifications {
           time.add(Duration(minutes: s.azanOffset(key))),
           '$name — ${s.t('reminder_title')}',
           s.t('reminder_body').replaceAll('{prayer}', name),
-          azanDetails(azanSoundById(s.effectiveSound(key))),
+          azanDetails(azanSoundById(s.effectiveSound(key)), settings: s, customUri: customUri),
         );
         if (pre > 0) {
           await schedule(

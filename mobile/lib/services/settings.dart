@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n.dart';
+import 'azan_sounds.dart';
 
 class SavedLocation {
   final double lat;
@@ -121,7 +122,7 @@ class Settings extends ChangeNotifier {
   String get azanMode => _p.getString('azan_mode') ?? 'single';
   set azanMode(String v) => _set(() => _p.setString('azan_mode', v));
 
-  String get azanSound => _p.getString('azan_sound') ?? 'system';
+  String get azanSound => _p.getString('azan_sound') ?? defaultAzanSound;
   set azanSound(String v) => _set(() => _p.setString('azan_sound', v));
 
   String azanSoundFor(String prayer) => _p.getString('azan_sound_$prayer') ?? azanSound;
@@ -130,6 +131,20 @@ class Settings extends ChangeNotifier {
   /// The sound actually used for [prayer] in the current mode.
   String effectiveSound(String prayer) => azanMode == 'individual' ? azanSoundFor(prayer) : azanSound;
 
+  // Custom azan file chosen by the user (copied into the app's files).
+  String? get customSoundPath => _p.getString('custom_sound_path');
+  String? get customSoundName => _p.getString('custom_sound_name');
+  int get customSoundVersion => _p.getInt('custom_sound_version') ?? 0;
+  String? get customIosFile => _p.getString('custom_sound_ios');
+
+  void setCustomSound({required String path, required String name, required int version, String? iosFile}) {
+    _p.setString('custom_sound_path', path);
+    _p.setString('custom_sound_name', name);
+    _p.setInt('custom_sound_version', version);
+    if (iosFile != null) _p.setString('custom_sound_ios', iosFile);
+    notifyListeners();
+  }
+
   /// Shift of the azan alert relative to the calculated time, in minutes (-30..30).
   int azanOffset(String prayer) => _p.getInt('azan_offset_$prayer') ?? 0;
   void setAzanOffset(String prayer, int v) => _set(() => _p.setInt('azan_offset_$prayer', v.clamp(-30, 30)));
@@ -137,6 +152,10 @@ class Settings extends ChangeNotifier {
   /// Extra reminder this many minutes before each prayer (0 = off).
   int get preReminder => _p.getInt('pre_reminder') ?? 0;
   set preReminder(int v) => _set(() => _p.setInt('pre_reminder', v));
+
+  /// Qibla page: show declination / distance panel.
+  bool get qiblaInfo => _p.getBool('qibla_info') ?? false;
+  set qiblaInfo(bool v) => _set(() => _p.setBool('qibla_info', v));
 
   // ---- Reading ----
   List<Bookmark> get bookmarks =>

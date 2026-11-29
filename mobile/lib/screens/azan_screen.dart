@@ -1,3 +1,4 @@
+import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +6,7 @@ import '../app_state.dart';
 import '../services/azan_sounds.dart';
 import '../services/prayer.dart';
 import '../services/settings.dart';
+import '../services/sound_service.dart';
 
 /// Page 001 — Azan: single / individual mode, sound selection in a bottom
 /// sheet, advanced settings (reminder, azan offset) hidden by default.
@@ -56,7 +58,7 @@ class AzanScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.volume_up_outlined),
                 title: Text(s.t('sound')),
-                subtitle: Text(azanSoundById(s.azanSound).label(s.t)),
+                subtitle: Text(soundLabel(s, s.azanSound)),
                 trailing: const Icon(Icons.expand_more),
                 onTap: () async {
                   final v = await pickAzanSound(context, s.azanSound);
@@ -76,7 +78,7 @@ class AzanScreen extends StatelessWidget {
                   },
                 ),
                 title: Text(s.t(p)),
-                subtitle: individual ? Text(azanSoundById(s.azanSoundFor(p)).label(s.t)) : null,
+                subtitle: individual ? Text(soundLabel(s, s.azanSoundFor(p))) : null,
                 trailing: individual ? const Icon(Icons.expand_more) : null,
                 onTap: individual
                     ? () async {
@@ -165,10 +167,123 @@ class _OffsetRow extends StatelessWidget {
   }
 }
 
-/// Bottom sheet with the available azan sounds.
+/// Label for a sound id; the custom sound shows the chosen file name.
+String soundLabel(Settings s, String id) =>
+    id == 'custom' ? (s.customSoundName ?? s.t('sound_custom')) : azanSoundById(id).label(s.t);
+
+/// Bottom sheet with the available azan sounds, preview buttons and the
+/// option to use an own MP3 / WAV file.
 Future<String?> pickAzanSound(BuildContext context, String current) {
-  final s = context.read<Settings>();
-  return showOptionsSheet<String>(context, s.t('sound'), {for (final a in allAzanSounds) a.id: a.label(s.t)}, current);
+  return showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (_) => _SoundSheet(current: current),
+  );
+}
+
+class _SoundSheet extends StatefulWidget {
+  final String current;
+  const _SoundSheet({required this.current});
+
+  @override
+  State<_SoundSheet> createState() => _SoundSheetState();
+}
+
+class _SoundSheetState extends State<_SoundSheet> {
+  final _player = AudioPlayer();
+  String? _playing;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _preview(AzanSound sound, Settings s) async {
+    if (_playing == sound.id) {
+      await _player.stop();
+      setState(() => _playing = null);
+      return;
+    }
+    final src = SoundService.previewSource(sound, s);
+    if (src == null) return;
+    setState(() => _playing = sound.id);
+    try {
+      await _player.setUrl(src);
+      await _player.play();
+    } catch (_) {}
+    if (mounted && _playing == sound.id) setState(() => _playing = null);
+  }
+
+  Future<void> _pickFile(Settings s) async {
+    await _player.stop();
+    setState(() {
+      _busy = true;
+      _playing = null;
+    });
+    final err = await SoundService.pickCustom(s);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (err == null) {
+      Navigator.pop(context, 'custom');
+    } else if (err != CustomSoundError.cancelled) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.t(err == CustomSoundError.unsupported ? 'custom_unsupported' : 'custom_failed'))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<Settings>();
+    final scheme = Theme.of(context).colorScheme;
+    final hasCustom = s.customSoundPath != null;
+
+    Widget tile(AzanSound sound) {
+      final canPreview = SoundService.previewSource(sound, s) != null;
+      return ListTile(
+        leading: Icon(
+          sound.id == widget.current ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+          color: sound.id == widget.current ? scheme.primary : scheme.outline,
+        ),
+        title: Text(soundLabel(s, sound.id)),
+        trailing: canPreview
+            ? IconButton(
+                icon: Icon(_playing == sound.id ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+                color: scheme.primary,
+                onPressed: () => _preview(sound, s),
+              )
+            : null,
+        onTap: () => Navigator.pop(context, sound.id),
+      );
+    }
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(title: Text(s.t('sound'), style: Theme.of(context).textTheme.titleMedium)),
+            for (final a in allAzanSounds)
+              if (a != AzanSound.custom) tile(a),
+            const Divider(),
+            if (hasCustom) tile(AzanSound.custom),
+            ListTile(
+              leading: _busy
+                  ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Icon(Icons.upload_file, color: scheme.primary),
+              title: Text(s.t(hasCustom ? 'custom_replace' : 'custom_choose')),
+              subtitle: Text(s.t('custom_hint')),
+              onTap: _busy ? null : () => _pickFile(s),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Generic single-choice bottom sheet used across settings pages.
